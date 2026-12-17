@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mining Impacts Mapping Example — Ana Brazaityte</title>
+  <meta name="description" content="Mining Impacts Mapping Example by Ana Brazaityte.">
+  <meta property="og:title" content="Mining Impacts Mapping Example — Ana Brazaityte">
+  <meta property="og:description" content="Interactive geospatial mapping walkthrough by Ana Brazaityte.">
+  <meta property="og:type" content="video.other">
+  <meta property="og:url" content="https://anabrazaityte.github.io/mining-impacts-mapping/">
+  <meta property="og:image" content="https://anabrazaityte.github.io/mining-impacts-mapping/poster.jpg">
+  <meta property="og:video" content="https://anabrazaityte.github.io/mining-impacts-mapping/mining-impacts-mapping.mp4">
+  <meta property="og:video:type" content="video/mp4">
+  <meta property="og:video:width" content="1588">
+  <meta property="og:video:height" content="1080">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Mining Impacts Mapping Example — Ana Brazaityte">
+  <meta name="twitter:image" content="https://anabrazaityte.github.io/mining-impacts-mapping/poster.jpg">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d1d1f'/%3E%3Cpath d='M12.5 10.5l10 5.5-10 5.5z' fill='%23ffffff'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --surface: #ffffff;
+      --text-primary: #1d1d1f;
+      --text-secondary: #6e6e73;
+      --border: rgba(0, 0, 0, 0.08);
+      --accent: #0071e3;
+      --accent-hover: #0077ed;
+      --shadow: 0 20px 50px -15px rgba(0, 0, 0, 0.14), 0 4px 12px rgba(0, 0, 0, 0.05);
+      --pill-bg: rgba(0, 0, 0, 0.045);
+      --pill-hover: rgba(0, 0, 0, 0.08);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0c0c0e;
+        --surface: #161618;
+        --text-primary: #f5f5f7;
+        --text-secondary: #a1a1a6;
+        --border: rgba(255, 255, 255, 0.1);
+        --accent: #2997ff;
+        --accent-hover: #47a6ff;
+        --shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+        --pill-bg: rgba(255, 255, 255, 0.08);
+        --pill-hover: rgba(255, 255, 255, 0.14);
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(24px, 4vw, 48px) clamp(16px, 4vw, 32px);
+    }
+
+    main {
+      width: 100%;
+      max-width: 1040px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px 24px;
+      padding: 0 4px;
+    }
+
+    .title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .eyebrow {
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: var(--text-secondary);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(22px, 3vw, 28px);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .meta {
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .player-shell {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1588 / 1080;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #000;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+
+    video {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
+    }
+
+    .play-overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(0, 0, 0, 0.12);
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      transition: opacity 0.2s ease, background-color 0.2s ease;
+    }
+
+    .play-overlay:hover {
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    .play-overlay.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .play-badge {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: rgba(29, 29, 31, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      transition: transform 0.18s ease, background-color 0.18s ease;
+    }
+
+    .play-overlay:hover .play-badge {
+      transform: scale(1.06);
+      background: rgba(29, 29, 31, 0.9);
+    }
+
+    .play-badge svg {
+      width: 26px;
+      height: 26px;
+      fill: #ffffff;
+      margin-left: 3px;
+    }
+
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 20px;
+      padding: 2px 4px 0;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 980px;
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      color: var(--text-primary);
+      background: var(--pill-bg);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--pill-hover);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      color: #ffffff;
+    }
+
+    .btn svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .hint {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 600px) {
+      .player-shell {
+        border-radius: 12px;
+      }
+
+      .play-badge {
+        width: 58px;
+        height: 58px;
+      }
+
+      .play-badge svg {
+        width: 22px;
+        height: 22px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="title-group">
+        <span class="eyebrow">Ana Brazaityte</span>
+        <h1>Mining Impacts Mapping Example</h1>
+      </div>
+      <span class="meta">0:22 · HD · MP4</span>
+    </header>
+
+    <div class="player-shell">
+      <video
+        id="demo-video"
+        controls
+        playsinline
+        preload="metadata"
+        poster="poster.jpg"
+        aria-label="Mining Impacts Mapping Example video walkthrough"
+      >
+        <source src="mining-impacts-mapping.mp4" type="video/mp4">
+        Your browser does not support embedded MP4 playback.
+        <a href="mining-impacts-mapping.mp4">Download the video</a>.
+      </video>
+      <button
+        id="play-overlay"
+        class="play-overlay"
+        type="button"
+        aria-label="Play video"
+      >
+        <span class="play-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.2-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z"/></svg>
+        </span>
+      </button>
+    </div>
+
+    <footer>
+      <div class="actions">
+        <a
+          class="btn btn-primary"
+          href="mining-impacts-mapping.mp4"
+          download="Ana_Brazaityte_-_Mining_Impacts_Mapping_Example.mp4"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+          </svg>
+          Download MP4
+        </a>
+        <a
+          class="btn"
+          href="mining-impacts-mapping.mp4"
+          target="_blank"
+          rel="noopener"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M14 5h5v5M10 14L19 5M19 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>
+          </svg>
+          Direct video file
+        </a>
+      </div>
+      <span class="hint">Tip: Use fullscreen in the player for crisp map detail.</span>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const video = document.getElementById('demo-video');
+      const overlay = document.getElementById('play-overlay');
+
+      if (!video || !overlay) return;
+
+      overlay.addEventListener('click', function () {
+        overlay.classList.add('is-hidden');
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(function () {
+            overlay.classList.remove('is-hidden');
+          });
+        }
+      });
+
+      video.addEventListener('play', function () {
+        overlay.classList.add('is-hidden');
+      });
+
+      video.addEventListener('ended', function () {
+        overlay.classList.remove('is-hidden');
+      });
+    })();
+  </script>
+</body>
+</html>
